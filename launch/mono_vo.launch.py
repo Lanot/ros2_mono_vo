@@ -47,32 +47,44 @@ def generate_launch_description():
         description='Launch RViz2 for visualization if true.'
     ))
 
+    declared_arguments.append(DeclareLaunchArgument(
+        'namespace',
+        default_value='',
+        description='ROS namespace for mono_vo and RViz.'
+    ))
+
     # Input topic arguments
     declared_arguments.append(DeclareLaunchArgument(
         'image_topic',
-        default_value='/camera/image_rect',
+        default_value='camera/image_rect',
         description='Input topic for the rectified camera image.'
     ))
     declared_arguments.append(DeclareLaunchArgument(
         'cam_info_topic',
-        default_value='/camera/camera_info',
+        default_value='camera/camera_info',
         description='Input topic for the camera info.'
+    ))
+
+    declared_arguments.append(DeclareLaunchArgument(
+        'info_topic',
+        default_value=LaunchConfiguration('cam_info_topic'),
+        description='Value of the mono_vo info_topic parameter.'
     ))
 
     # Output topic arguments
     declared_arguments.append(DeclareLaunchArgument(
         'odom_topic',
-        default_value='/odom',
+        default_value='odom',
         description='Output topic for odometry.'
     ))
     declared_arguments.append(DeclareLaunchArgument(
         'pointcloud_topic',
-        default_value='/pointcloud',
+        default_value='pointcloud',
         description='Output topic for the map point cloud.'
     ))
     declared_arguments.append(DeclareLaunchArgument(
         'path_topic',
-        default_value='/path',
+        default_value='path',
         description='Output topic for the camera trajectory path.'
     ))
 
@@ -80,7 +92,8 @@ def generate_launch_description():
         # General Node configuration
         package='mono_vo',             
         executable='mono_vo',     
-        name='mono_vo',           # This name must match the one in your YAML file
+        name='mono_vo',
+        namespace=LaunchConfiguration('namespace'),
         output='screen',
         emulate_tty=True,
         arguments=['--ros-args', '--log-level', LaunchConfiguration('log_level')],
@@ -88,18 +101,17 @@ def generate_launch_description():
         # Load parameters from the specified file and set use_sim_time
         parameters=[
             LaunchConfiguration('params_file'),
-            {'use_sim_time': LaunchConfiguration('use_sim_time')}
+            {'use_sim_time': LaunchConfiguration('use_sim_time'),
+             'image_topic': LaunchConfiguration('image_topic'),
+             'info_topic': LaunchConfiguration('info_topic')}
         ],
 
         # Remap topics based on launch arguments
         remappings=[
-            # Subscriptions
-            ('/camera/image_rect', LaunchConfiguration('image_topic')),
-            ('/camera/camera_info', LaunchConfiguration('cam_info_topic')),
             # Publications
-            ('/odom', LaunchConfiguration('odom_topic')),
-            ('/pointcloud', LaunchConfiguration('pointcloud_topic')),
-            ('/path', LaunchConfiguration('path_topic')),
+            ('odom', LaunchConfiguration('odom_topic')),
+            ('pointcloud', LaunchConfiguration('pointcloud_topic')),
+            ('path', LaunchConfiguration('path_topic')),
         ]
     )
 
@@ -107,8 +119,15 @@ def generate_launch_description():
         package='rviz2',
         executable='rviz2',
         name='rviz2',
+        namespace=LaunchConfiguration('namespace'),
         output='screen',
         arguments=['-d', default_rviz_config_file],
+        remappings=[
+            ('/camera/image_rect', LaunchConfiguration('image_topic')),
+            ('/odom', LaunchConfiguration('odom_topic')),
+            ('/pointcloud', LaunchConfiguration('pointcloud_topic')),
+            ('/path', LaunchConfiguration('path_topic')),
+        ],
         # Conditionally launch RViz2 based on the 'launch_rviz' argument
         condition=IfCondition(LaunchConfiguration('launch_rviz'))
     )

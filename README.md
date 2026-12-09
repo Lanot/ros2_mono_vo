@@ -59,7 +59,43 @@ The roadmap for this project is to develop it into a full SLAM system by adding:
 
 ## Parameters
 
-All parameters are loaded from the `config/vo_params.yaml` file at launch.
+Parameters are loaded from `config/params.yaml` at launch. Camera topic parameters
+are read when the node starts; restart the node after changing them.
+
+| Parameter | Type | Default |
+| :--- | :--- | :--- |
+| `image_topic` | `string` | `camera/image_rect` |
+| `info_topic` | `string` | `camera/camera_info` |
+
+Topic defaults are relative to the node namespace. Absolute topic values beginning
+with `/` are used unchanged. Output topics (`odom`, `path`, and `pointcloud`) also
+follow the namespace; TF frame IDs remain `odom` and `camera`.
+
+Run the executable with camera parameters and a namespace:
+
+```bash
+ros2 run mono_vo mono_vo --ros-args -r __ns:=drone0 \
+  -p image_topic:=camera_nadir/color/image_raw \
+  -p info_topic:=camera_nadir/color/camera_info
+```
+
+This subscribes to `/drone0/camera_nadir/color/image_raw` and
+`/drone0/camera_nadir/color/camera_info`. Images must already be undistorted.
+
+The standalone executable accepts both `__ns:=drone0` and `__ns:=/drone0`.
+For a component container, use standard ROS namespace syntax (`/drone0`).
+
+The launch file exposes the same camera settings and a `namespace` argument:
+
+```bash
+ros2 launch mono_vo mono_vo.launch.py namespace:=drone0 \
+  image_topic:=camera_nadir/color/image_raw \
+  info_topic:=camera_nadir/color/camera_info \
+  use_sim_time:=true launch_rviz:=false
+```
+
+The existing `cam_info_topic` launch argument remains available as a default
+for `info_topic`.
 
 ### Initializer Parameters
 

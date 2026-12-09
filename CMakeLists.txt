@@ -57,9 +57,13 @@ target_link_libraries(${TARGET_NAME}
  ${OpenCV_LIBS}
 )
 
-rclcpp_components_register_node(${TARGET_NAME}
-  PLUGIN "mono_vo::MonoVO"
-  EXECUTABLE mono_vo  
+rclcpp_components_register_nodes(${TARGET_NAME} "mono_vo::MonoVO")
+
+add_executable(mono_vo src/main.cpp)
+target_link_libraries(mono_vo ${TARGET_NAME})
+ament_target_dependencies(mono_vo rclcpp)
+install(TARGETS mono_vo
+  RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
 
 install(TARGETS ${TARGET_NAME}

@@ -21,25 +21,30 @@ MonoVO::MonoVO(const rclcpp::NodeOptions & options)
 
 void MonoVO::setup()
 {
+  const auto image_topic =
+    this->declare_parameter<std::string>("image_topic", "camera/image_rect");
+  const auto info_topic =
+    this->declare_parameter<std::string>("info_topic", "camera/camera_info");
+
   image_sub_ = this->create_subscription<sensor_msgs::msg::Image>(
-    "/camera/image_rect", 10,
+    image_topic, 10,
     [this](const sensor_msgs::msg::Image::ConstSharedPtr & msg) { image_callback(msg); });
 
   RCLCPP_INFO(this->get_logger(), "Subscribed to '%s'", image_sub_->get_topic_name());
 
   camera_info_sub_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
-    "/camera/camera_info", 10, [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr & msg) {
+    info_topic, 10, [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr & msg) {
       camera_info_callback(msg);
     });
   RCLCPP_INFO(this->get_logger(), "Subscribed to '%s'", camera_info_sub_->get_topic_name());
 
-  odometry_pub_ = this->create_publisher<nav_msgs::msg::Odometry>("/odom", 10);
+  odometry_pub_ = this->create_publisher<nav_msgs::msg::Odometry>("odom", 10);
   RCLCPP_INFO(this->get_logger(), "Publishing to '%s'", odometry_pub_->get_topic_name());
 
-  pointcloud_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/pointcloud", 10);
+  pointcloud_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("pointcloud", 10);
   RCLCPP_INFO(this->get_logger(), "Publishing to '%s'", pointcloud_pub_->get_topic_name());
 
-  path_pub_ = this->create_publisher<nav_msgs::msg::Path>("/path", 10);
+  path_pub_ = this->create_publisher<nav_msgs::msg::Path>("path", 10);
   RCLCPP_INFO(this->get_logger(), "Publishing to '%s'", path_pub_->get_topic_name());
 
   tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
